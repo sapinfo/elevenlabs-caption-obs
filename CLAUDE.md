@@ -32,6 +32,11 @@ tools/headless/run.sh thread    # 스레드 경합 검사
 
 스레드, 연결, 오류 처리 코드를 고치면 둘 다 돌린다. 자세한 내용은 `tools/headless/README.md`.
 
+**모든 테스트가 끝나면 플러그인을 OBS에서 제거한다**(David, 2026-12-27). David는 이 플러그인을 실제로 사용하지 않으며, OBS 설치는 테스트용이다.
+
+- 제거 대상: `~/Library/Application Support/obs-studio/plugins/elevenlabs-caption-obs.plugin`. 같은 폴더의 다른 플러그인은 건드리지 않는다
+- OBS가 실행 중이면 제거하지 않고, David에게 종료를 요청한다
+
 ## Release
 
 - GitHub Actions는 저장소 설정에서 꺼 두었다(2026-12-27, David). 태그를 올려도 빌드되지 않는다. 워크플로 파일은 남아 있지만 쓰지 않는다
