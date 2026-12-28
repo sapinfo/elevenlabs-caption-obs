@@ -106,32 +106,60 @@ cmake --build build_macos --config RelWithDebInfo
 # 결과: build_macos/RelWithDebInfo/elevenlabs-caption-obs.plugin
 ```
 
-## CI/CD (GitHub Actions)
+## 릴리스
 
-### 트리거
-- **태그 push만** 트리거 (main 브랜치 push 시 Actions 실행 안 함)
-- 태그 형식: `0.1.1`, `0.1.1-beta1`, `0.1.1-rc1`
+GitHub Actions는 저장소 설정에서 꺼 두었습니다(2026-12-27). 태그를 올려도 빌드되지 않으며, 로컬에서 빌드한 파일을 직접 올립니다. `.github/`의 워크플로를 다시 쓰려면 저장소 Settings → Actions에서 켭니다.
 
-### 빌드 매트릭스
-| 플랫폼 | 타겟 | Runner |
-|--------|------|--------|
-| macOS (Apple Silicon) | `macos-arm64` | macos-15 |
-| macOS (Intel) | `macos-x86_64` | macos-15 (cross-compile) |
-| Windows | `x64` | windows-2022 |
-| Ubuntu | `x86_64` | ubuntu-24.04 |
+이 맥에서는 macOS용(arm64, x86_64)만 만들 수 있습니다. Windows와 Linux용은 해당 OS에서 빌드해야 하고, 마지막 릴리스는 0.1.5입니다. TLS 라이브러리(obs-deps mbedTLS)는 universal이라 Intel용 빌드에 따로 설치할 것이 없습니다.
 
-### Intel Mac (x86_64) 빌드 참고사항
-- macos-15 runner(ARM64)에서 x86_64 크로스 컴파일
-- TLS는 universal로 제공되는 obs-deps mbedTLS를 쓰므로 별도 라이브러리 설치가 필요 없다
+### 빌드 번호
+
+- 설정(configure)할 때마다 `cmake/.CMakeBuildNumber`의 번호가 1씩 올라갑니다. git에 없는 파일이라 다른 컴퓨터에는 없습니다.
+- **마지막으로 공개한 번호보다 커야 합니다.** 0.1.5까지는 GitHub 실행 번호를 써서 값이 큽니다. 0.1.6은 `24723039848`입니다.
+- 파일이 없거나 번호가 작으면 `printf 마지막_공개_번호 > cmake/.CMakeBuildNumber`로 맞춘 뒤 빌드합니다.
 
 ### 릴리스 절차
-```bash
-# 1. buildspec.json 버전 업데이트
-# 2. 태그 생성 및 push
-git tag 0.x.x && git push origin 0.x.x
-# 3. Actions가 빌드 + draft 릴리스 자동 생성
-# 4. gh release edit --draft=false 로 publish
-```
+
+1. `buildspec.json`의 버전과 이 문서의 Changelog를 고치고 커밋, 푸시합니다.
+2. `tools/headless/run.sh address`와 `tools/headless/run.sh thread`를 통과시킵니다.
+3. 두 아키텍처의 설치 파일을 만듭니다. 설정 단계는 `.deps`를 함께 쓰므로 동시에 실행하지 않습니다.
+
+   ```bash
+   VERSION=$(jq -r .version buildspec.json)
+   OUT=build_macos/release
+   mkdir -p "$OUT"
+
+   cmake --preset macos -B build_macos/arm64
+   BUILD=$(cat cmake/.CMakeBuildNumber)
+   cmake --preset macos -B build_macos/x86_64 -DCMAKE_OSX_ARCHITECTURES=x86_64 -DPLUGIN_BUILD_NUMBER="$BUILD"
+
+   for ARCH in arm64 x86_64; do
+     cmake --build "build_macos/$ARCH" --config Release
+     cmake --install "build_macos/$ARCH" --config Release --prefix "$PWD/$OUT/$ARCH"
+     cp "$OUT/$ARCH/elevenlabs-caption-obs.pkg" "$OUT/elevenlabs-caption-obs-$VERSION-macos-$ARCH.pkg"
+   done
+   ```
+
+4. 버전, 빌드 번호, Homebrew 의존 여부를 확인합니다. 마지막 명령은 아무것도 출력하지 않아야 합니다.
+
+   ```bash
+   for ARCH in arm64 x86_64; do
+     P="$PWD/$OUT/$ARCH/elevenlabs-caption-obs.plugin/Contents"
+     defaults read "$P/Info" CFBundleShortVersionString
+     defaults read "$P/Info" CFBundleVersion
+     otool -L "$P/MacOS/elevenlabs-caption-obs" | grep homebrew
+   done
+   ```
+
+5. 태그를 올리고 초안을 만든 뒤, 내용을 확인하고 공개합니다.
+
+   ```bash
+   git tag -a "$VERSION" -m "ElevenLabs Captions for OBS $VERSION"
+   git push origin "$VERSION"
+   gh release create "$VERSION" "$OUT"/elevenlabs-caption-obs-"$VERSION"-macos-*.pkg \
+     --verify-tag --draft --title "ElevenLabs Captions for OBS $VERSION" --notes-file 릴리스노트.md
+   gh release edit "$VERSION" --draft=false --latest
+   ```
 
 ### OBS에 설치
 
@@ -146,7 +174,7 @@ cp -r build_macos/RelWithDebInfo/elevenlabs-caption-obs.plugin \
 ```
 ElevenlabsCaptionPlugin/
 ├── CMakeLists.txt              # 빌드 설정 (IXWebSocket, nlohmann/json)
-├── CMakePresets.json            # 플랫폼별 프리셋 (macos-ci, macos-ci-x86_64 등)
+├── CMakePresets.json            # 플랫폼별 프리셋
 ├── buildspec.json               # 플러그인 메타데이터, OBS SDK 버전
 ├── src/
 │   ├── plugin-main.cpp          # 전체 플러그인 로직 (단일 파일)

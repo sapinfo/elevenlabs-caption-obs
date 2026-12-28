@@ -18,9 +18,9 @@ OBS Studio 플러그인 - ElevenLabs Scribe v2를 이용한 실시간 음성 자
 cmake --preset macos
 cmake --build build_macos --config RelWithDebInfo
 
-# macOS (x86_64)
-cmake --preset macos-ci-x86_64
-cmake --build build_macos --config RelWithDebInfo
+# macOS (x86_64): 별도 폴더에 빌드해 arm64 결과와 섞이지 않게 한다
+cmake --preset macos -B build_macos/x86_64 -DCMAKE_OSX_ARCHITECTURES=x86_64
+cmake --build build_macos/x86_64 --config RelWithDebInfo
 ```
 
 ## Test
@@ -32,11 +32,12 @@ tools/headless/run.sh thread    # 스레드 경합 검사
 
 스레드, 연결, 오류 처리 코드를 고치면 둘 다 돌린다. 자세한 내용은 `tools/headless/README.md`.
 
-## CI/CD
+## Release
 
-- **트리거**: 태그 push만 (main push 시 Actions 안 함)
-- **빌드**: macOS arm64 + x86_64, Windows x64, Ubuntu x86_64
-- **릴리스**: 태그 push → 자동 빌드 → draft 릴리스 생성
+- GitHub Actions는 저장소 설정에서 꺼 두었다(2026-12-27, David). 태그를 올려도 빌드되지 않는다. 워크플로 파일은 남아 있지만 쓰지 않는다
+- 로컬에서 빌드한 `.pkg`를 `gh release`로 올린다. 절차는 `docs/technical-guide.md`의 "릴리스 절차"
+- 빌드 번호(`cmake/.CMakeBuildNumber`, git에 없음)는 마지막으로 공개한 번호보다 커야 한다. 0.1.6은 `24723039848`
+- 이 맥에서는 macOS용만 만들 수 있다. Windows와 Linux의 마지막 릴리스는 0.1.5
 
 ## Architecture
 
@@ -56,11 +57,9 @@ SonioxCaptionPlugin 구조 기반, Soniox → ElevenLabs 교체:
 
 - `src/plugin-main.cpp` - 전체 플러그인 코드
 - `CMakeLists.txt` - 빌드 설정 (플랫폼별 TLS 백엔드 포함)
-- `CMakePresets.json` - 플랫폼별 프리셋 (macos-ci, macos-ci-x86_64 등)
+- `CMakePresets.json` - 플랫폼별 프리셋
 - `buildspec.json` - 플러그인 메타데이터 + 버전
-- `.github/workflows/push.yaml` - CI/CD (태그 트리거 + 릴리스)
-- `.github/workflows/build-project.yaml` - 멀티플랫폼 빌드
-- `.github/scripts/build-macos` - macOS 빌드 스크립트 (--arch 지원)
+- `.github/` - 멀티플랫폼 CI (Actions를 꺼서 현재 사용 안 함)
 - `tools/headless/` - 가짜 서버 회귀 시험
 - `docs/technical-guide.md` - 상세 기술 문서 (changelog 포함)
 
