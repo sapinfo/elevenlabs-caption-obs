@@ -38,8 +38,8 @@
     },
     "name": "elevenlabs-caption-obs",
     "displayName": "ElevenLabs Captions for OBS",
-    "version": "0.1.5",
+    "version": "0.1.6",
     "author": "inseokko",
-    "website": "https://github.com/inseokko/elevenlabs-caption-obs",
+    "website": "https://github.com/sapinfo/elevenlabs-caption-obs",
     "email": "inseokko@example.com"
 }

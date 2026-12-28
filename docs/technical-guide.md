@@ -7,8 +7,8 @@ OBS Audio Source (float32, 48kHz)
     │
     ▼
 Audio Capture Callback
-    ├─ float32 → int16 PCM 변환 (48kHz 유지, 다운샘플링 없음)
-    ├─ Base64 인코딩
+    ├─ OBS 리샘플러로 48kHz mono int16 변환
+    ├─ 0.1초 단위로 모아 Base64 인코딩
     └─ JSON 메시지로 래핑
     │
     ▼
@@ -93,7 +93,8 @@ Header: xi-api-key: <YOUR_API_KEY>
 | OBS Studio SDK | 31.1.1 | 플러그인 API |
 | IXWebSocket | v11.4.5 | WebSocket 클라이언트 (WSS/TLS) |
 | nlohmann/json | v3.11.3 | JSON 파싱 |
-| OpenSSL | 3.x | TLS (via Homebrew on macOS) |
+| mbedTLS | 3.6.4 (obs-deps) | TLS (macOS: OBS.app에 포함된 dylib, Windows: 정적 링크) |
+| OpenSSL | 배포판 | TLS (Linux만) |
 
 ## Build
 
@@ -121,9 +122,7 @@ cmake --build build_macos --config RelWithDebInfo
 
 ### Intel Mac (x86_64) 빌드 참고사항
 - macos-15 runner(ARM64)에서 x86_64 크로스 컴파일
-- Intel Homebrew (`/usr/local/bin/brew`)로 x86_64 OpenSSL 별도 설치
-- CMake preset `macos-ci-x86_64`에서 `OPENSSL_ROOT_DIR=/usr/local/opt/openssl@3` 설정
-- `CMakeLists.txt`에서 preset이 `OPENSSL_ROOT_DIR`을 이미 설정한 경우 `brew --prefix openssl` 건너뜀
+- TLS는 universal로 제공되는 obs-deps mbedTLS를 쓰므로 별도 라이브러리 설치가 필요 없다
 
 ### 릴리스 절차
 ```bash
@@ -150,7 +149,7 @@ ElevenlabsCaptionPlugin/
 ├── CMakePresets.json            # 플랫폼별 프리셋 (macos-ci, macos-ci-x86_64 등)
 ├── buildspec.json               # 플러그인 메타데이터, OBS SDK 버전
 ├── src/
-│   ├── plugin-main.cpp          # 전체 플러그인 로직 (~700 lines)
+│   ├── plugin-main.cpp          # 전체 플러그인 로직 (단일 파일)
 │   ├── plugin-support.h         # 로깅 헤더
 │   └── plugin-support.c.in      # 로깅 구현 (CMake 생성)
 ├── data/locale/en-US.ini        # i18n
@@ -170,6 +169,18 @@ ElevenlabsCaptionPlugin/
 6. **버튼 텍스트 토글**: `obs_property_set_description()`을 콜백 내에서 직접 호출. `return true`는 `RefreshProperties()`만 트리거하므로 `get_properties()` 재호출 없이 description 변경 반영
 
 ## Changelog
+
+### 0.1.6 (2026-12-27)
+- Fix: macOS에서 Homebrew `openssl@3`가 없으면 플러그인이 로드되지 않던 문제. OBS.app에 포함된 mbedTLS로 교체하고 인증서는 키체인에서 읽음
+- Fix: 캡션 중 Test Connection을 누르면 진행 중인 세션이 망가지던 문제
+- Fix: Test 연타, 테스트 중 소스 삭제, 단축키와 버튼 동시 조작 때의 크래시
+- Fix: 음소거하거나 소스가 멈추면 15초 뒤 연결이 끊기고 미완성 자막이 남던 문제
+- Fix: 잘못된 키로 대기 없이 무한 재연결하던 문제. 일시 오류는 3~30초 간격으로 재시도
+- Fix: Test Connection이 키와 상관없이 "Test: Disconnected"로 끝나던 문제. 키가 유효한지 표시
+- Fix: 확정 문장과 다음 문장이 공백 없이 붙던 문제
+- Fix: Windows에서 Custom Text Width를 쓰면 자막이 보이지 않던 문제 (Soniox 플러그인에서 확인된 수정 적용)
+- Improve: 캡션 중 글꼴과 색 변경 즉시 반영, 오디오 0.1초 단위 전송, 끊긴 네트워크 감지(ping)
+- Test: `tools/headless` 회귀 시험 추가
 
 ### 0.1.5 (2026-04-12)
 - Fix: Test Connection 성공 후 WebSocket 연결이 닫히지 않던 문제 수정

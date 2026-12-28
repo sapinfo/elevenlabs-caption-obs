@@ -39,20 +39,21 @@ Sign up at [elevenlabs.io](https://elevenlabs.io) and get your API key.
 
 | Platform | File |
 |----------|------|
-| macOS (Apple Silicon) | `elevenlabs-caption-obs-v0.1.1-macos-arm64.zip` |
-| Windows | `elevenlabs-caption-obs-0.1.1-windows-x64.zip` |
-| Linux (Ubuntu) | `elevenlabs-caption-obs-0.1.1-x86_64-linux-gnu.deb` |
+| macOS (Apple Silicon) | `elevenlabs-caption-obs-x.x.x-macos-arm64.pkg` |
+| macOS (Intel) | `elevenlabs-caption-obs-x.x.x-macos-x86_64.pkg` |
+| Windows | `elevenlabs-caption-obs-x.x.x-windows-x64.zip` |
+| Linux (Ubuntu) | `elevenlabs-caption-obs-x.x.x-x86_64-linux-gnu.deb` |
 
 ### 3. Install
 
 <details>
 <summary><b>macOS</b></summary>
 
-1. Download and unzip `elevenlabs-caption-obs-v0.1.1-macos-arm64.zip`
-2. In OBS, go to **File** → **Show Settings Folder**
-3. Open the **plugins** folder
-4. Copy `elevenlabs-caption-obs.plugin` into the **plugins** folder
-5. Restart OBS Studio
+1. Quit OBS Studio
+2. Download and run the `.pkg` for your Mac
+3. Start OBS Studio
+
+Requires OBS 31 or later. Homebrew and OpenSSL are not needed (since 0.1.6).
 
 **Uninstall:** In OBS, go to **File** → **Show Settings Folder** → **plugins** folder → delete `elevenlabs-caption-obs.plugin`
 </details>
@@ -60,10 +61,10 @@ Sign up at [elevenlabs.io](https://elevenlabs.io) and get your API key.
 <details>
 <summary><b>Windows</b></summary>
 
-1. Download and unzip `elevenlabs-caption-obs-0.1.1-windows-x64.zip`
+1. Download and unzip `elevenlabs-caption-obs-x.x.x-windows-x64.zip`
 2. Copy contents to:
    ```
-   %APPDATA%\obs-studio\plugins\elevenlabs-caption-obs\
+   C:\ProgramData\obs-studio\plugins\elevenlabs-caption-obs\
    ```
 3. Restart OBS Studio
 </details>
@@ -72,7 +73,7 @@ Sign up at [elevenlabs.io](https://elevenlabs.io) and get your API key.
 <summary><b>Linux (Ubuntu)</b></summary>
 
 ```bash
-sudo dpkg -i elevenlabs-caption-obs-0.1.1-x86_64-linux-gnu.deb
+sudo dpkg -i elevenlabs-caption-obs-x.x.x-x86_64-linux-gnu.deb
 ```
 
 Or manually copy to `~/.config/obs-studio/plugins/elevenlabs-caption-obs/`
@@ -104,7 +105,7 @@ Assign a hotkey in **OBS Settings → Hotkeys → Toggle ElevenLabs Captions** t
 
 - CMake 3.28+
 - Xcode 16+ (macOS) / Visual Studio 2022 (Windows) / GCC 12+ (Linux)
-- OpenSSL (macOS: `brew install openssl`)
+- OpenSSL (Linux only: `sudo apt install libssl-dev`)
 
 ### macOS
 
